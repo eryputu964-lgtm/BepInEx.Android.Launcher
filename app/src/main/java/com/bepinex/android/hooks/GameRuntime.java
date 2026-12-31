@@ -109,6 +109,7 @@ public final class GameRuntime {
     private static final class GameInstrumentation extends Instrumentation {
         private final Instrumentation original;
         private final Context gameContext;
+        private android.os.Parcelable savedConfig;
         private final Map<Activity, Intent> pendingIntents = Collections.synchronizedMap(new WeakHashMap<>());
         private final java.util.Set<Activity> gameActivities = Collections.newSetFromMap(new WeakHashMap<>());
 
@@ -177,6 +178,12 @@ public final class GameRuntime {
                     ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
                     Context loadingTheme = new ContextThemeWrapper(fusionBase, androidx.appcompat.R.style.Theme_AppCompat);
                     decor.addView(LayoutInflater.from(loadingTheme).inflate(R.layout.loading_view, decor, false));
+                }
+                // Keep the config for activities the game starts itself (e.g. PrivacyActivity -> Unity activity).
+                if (target.hasExtra(InstrumentationHooks.EXTRA_NEXT_CONFIG)) {
+                    savedConfig = target.<android.os.Parcelable>getParcelableExtra(InstrumentationHooks.EXTRA_NEXT_CONFIG);
+                } else if (savedConfig != null) {
+                    target.putExtra(InstrumentationHooks.EXTRA_NEXT_CONFIG, savedConfig);
                 }
             } catch (Exception e) {
                 throw new IllegalStateException("Cannot prepare activity", e);
